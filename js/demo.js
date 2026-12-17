@@ -1,0 +1,91 @@
+/* 화면마다 그 자리에서 움직이는 가상 예시. Demo.box('이름') 을 그 화면에 끼우면 됨.
+   장면 = { w, h, html, steps: [[제목, 설명, 움직임(c)] …] }. 단추 이름이 바뀌면 여기도 함께 고친다. 실제 자료는 건드리지 않는다 */
+const Demo = (() => {
+  const STOP = Symbol(), $ = SD.$, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, made = new Map();
+  const b = (t, a, c = '', s = '') => `<span class="btn ${c}" data-a="${a}" style="${s}">${t}</span>`;
+  const at = (x, y, w, h, s = '') => `left:${x}px;top:${y}px;width:${w}px;${h ? `height:${h}px;` : ''}${s}`;
+  const cell = (a, k, x, y, w, h = 18) => `<i class="cl ${k}" data-a="${a}" style="${at(x, y, w, h)}"></i>`;
+  const row = (a, y, t, s = '글') => `<div class="rw" data-a="${a}" style="top:${y}px"><span class="in" data-a="${a}n">${t}</span><em data-a="${a}s">${s}</em><u data-a="${a}x">✕</u></div>`;
+  const qr = `<svg viewBox="0 0 21 21" shape-rendering="crispEdges">${['0,0', '14,0', '0,14'].map(p => { const [x, y] = p.split(',').map(Number); return `<path d="M${x} ${y}h7v7h-7z"/><path fill="#fff" d="M${x + 1} ${y + 1}h5v5h-5z"/><path d="M${x + 2} ${y + 2}h3v3h-3z"/>`; }).join('')}<path d="M8 1h2v2h-2zM11 3h2v2h-2zM8 6h1v3h-1zM10 8h3v1h-3zM15 8h2v2h-2zM18 9h3v1h-3zM8 11h2v2h-2zM12 11h2v3h-2zM16 12h3v2h-3zM9 15h2v1h-2zM8 18h3v2h-3zM13 16h2v2h-2zM17 16h2v3h-2zM13 19h3v2h-3zM1 9h3v1h-3zM4 11h2v2h-2z"/></svg>`;
+  const paper = (x, y, w, h, body, a = 'pp') => `<div class="pp" data-a="${a}" style="${at(x, y, w, h)}">${body}</div>`;
+  const line = (x, y, w, t) => `<span class="tx" style="${at(x, y, w)}">${t}</span>`;
+  const S = {
+    home: { w: 480, h: 230, html: `<div class="dz" style="${at(120, 24, 340, 180)}" data-a="dz"><span data-a="dzt">여기에 한글 양식을 끌어다 놓으세요</span></div><div class="fi" data-a="file" style="${at(16, 80, 84, 64)}">참여확인서<br>.hwp</div>
+      ${paper(150, 36, 130, 156, line(0, 8, 130, '<b>참여확인서</b>') + line(8, 36, 40, '성명') + line(8, 64, 40, '연락처') + line(8, 92, 40, '동의') + line(8, 122, 40, '서명') + cell('c1', 'y', 52, 34, 68) + cell('c2', 'y', 52, 62, 68) + cell('c3', 'g', 52, 92, 14, 14) + cell('c4', 'r', 52, 114, 68, 28) + '<span class="pen" data-a="w1" style="left:58px;top:33px"></span><span class="pen" data-a="w2" style="left:53px;top:87px"></span><svg class="sg" data-a="sg" style="left:54px;top:114px;width:64px;height:28px" viewBox="0 0 64 28"><path pathLength="100" d="M4 18C12 2 16 6 14 18S24 10 30 8S30 24 40 14S50 8 60 16"/></svg>')}
+      <div class="qr hid" data-a="qr" style="${at(318, 44, 92, 92)}">${qr}</div><div class="bub hid" data-a="bub" style="${at(300, 150, 150)}">작성을 부탁드려요 🔗</div><div class="fi pdf hid" data-a="pdf" style="${at(330, 60, 90, 70)}">홍길동<br>.pdf</div>`,
+      steps: [['양식 넣기', '쓰던 한글 파일을 끌어다 놓거나 「한글 양식 고르기」를 누릅니다.', async c => { await c.drag('file', 'dz'); c.hide('file', 'dzt'); c.show('pp'); await c.wait(700); }],
+        ['칸 확인', '쓸 칸을 찾아 색으로 칠해 줍니다.', async c => { for (const k of ['c1', 'c2', 'c3', 'c4']) { c.show(k); await c.wait(330); } await c.wait(700); }],
+        ['링크·QR 보내기', '만들어진 링크를 카톡으로 보내거나 QR을 보여 드립니다.', async c => { c.show('qr'); await c.wait(800); c.show('bub'); await c.wait(1300); }],
+        ['받은 분이 쓰고 서명', '앱 설치 없이 폰에서 쓰고 서명해 제출합니다.', async c => { await c.type('w1', '홍길동'); await c.wait(250); await c.type('w2', '✓'); c.on('sg', 'go'); await c.wait(1700); }],
+        ['내려받기', '양식 모양 그대로 PDF가 됩니다.', async c => { c.hide('qr', 'bub'); c.show('pdf'); await c.wait(1900); }]] },
+    edit: { w: 480, h: 250, html: `<div class="lay" data-a="p1"><div class="pp on" style="${at(12, 34, 200, 206)}" data-a="sheet">${line(0, 8, 200, '<b>면접지</b>') + line(8, 38, 40, '성명') + line(8, 68, 40, '주소') + line(8, 98, 40, '주거') + line(66, 98, 50, '자가') + line(126, 98, 50, '월세') + line(8, 128, 50, '담당자') + line(8, 164, 40, '비고') + cell('e1', 'y', 54, 36, 134) + cell('e2', 'y', 54, 66, 134) + cell('e3', 'g', 50, 99, 14, 14) + cell('e4', 'g', 110, 99, 14, 14) + cell('e5', 'y', 54, 126, 134) + cell('e6', 'y', 54, 162, 134, 24)}</div>
+      ${b('이 쪽 안 보내기', 'off', 's', at(98, 5, 114))}<b class="pgn" data-a="pgn" style="left:14px;top:9px">1쪽</b>
+      ${row('r1', 34, '성명')}${row('r2', 64, '주소 서울특별시')}${row('r3', 94, '주거', '하나만')}${row('r4', 124, '담당자')}${row('r5', 154, '비고')}${b('링크·QR 만들기', 'go', 'p', at(236, 206, 232))}</div><div class="toast hid" data-a="ok" style="left:150px;top:110px">링크와 QR이 만들어졌어요</div>`, init: ['e1', 'e2', 'e3', 'e4', 'e5'], gone: ['r5'],
+      steps: [['색칠된 곳 = 폰에서 쓸 칸', '노랑은 글, 초록은 체크입니다. 오른쪽 목록과 하나씩 짝입니다.', async c => { for (const [a, r] of [['e1', 'r1'], ['e2', 'r2'], ['e3', 'r3']]) { c.on(a, 'hi'); c.on(r, 'hi'); if (a === 'e3') c.on('e4', 'hi'); await c.wait(750); ['e1', 'e2', 'e3', 'e4', 'r1', 'r2', 'r3'].forEach(k => c.off(k, 'hi')); } }],
+        ['이름 고치기', '목록의 이름이 폰에 질문으로 나옵니다. 어색하면 눌러서 고칩니다.', async c => { await c.click('r2n'); c.text('r2n', ''); await c.type('r2n', '상세 주소'); await c.wait(700); }],
+        ['하나만 · 여러 개', '체크 보기는 질문 하나로 묶입니다. 몇 개 고를 수 있는지 바꿉니다.', async c => { await c.click('r3s'); c.text('r3s', '여러 개'); await c.wait(900); }],
+        ['필요 없는 칸은 ✕', '받는 분이 쓸 칸이 아니면 뺍니다.', async c => { await c.click('r4x'); c.hide('r4', 'e5'); await c.wait(800); }],
+        ['빠진 칸은 끌어서 더하기', '양식 위를 마우스로 끌면 칸이 생깁니다.', async c => { await c.grow('e6'); c.show('r5'); await c.wait(900); }],
+        ['안 보낼 쪽 빼기', '실무자만 쓰는 쪽은 「이 쪽 안 보내기」를 누릅니다. 흐려진 쪽은 받는 분께 가지 않습니다.', async c => { c.text('pgn', '2쪽'); ['r1', 'r2', 'r3', 'r5'].forEach(k => c.on(k, 'dim')); await c.click('off'); c.on('sheet', 'fade'); c.text('pgn', '2쪽 안 보냄'); c.text('off', '다시 보내기'); await c.wait(1200); c.off('sheet', 'fade'); c.text('pgn', '1쪽'); c.text('off', '이 쪽 안 보내기'); ['r1', 'r2', 'r3', 'r5'].forEach(k => c.off(k, 'dim')); }],
+        ['다 됐으면 만들기', '제목과 기관 이름을 적고, 마감일이 있으면 골라 둔 뒤 누릅니다. 만든 뒤에는 칸을 고칠 수 없습니다.', async c => { await c.click('go'); c.show('ok'); await c.wait(1500); }]] },
+    send: { w: 480, h: 230, html: `<div class="qr" style="${at(14, 20, 110, 110)}" data-a="qr">${qr}</div>${b('QR 그림 저장', 'qs', 's', at(18, 140, 102))}${b('내가 먼저 써 보기', 'me', '', at(140, 22, 150))}${b('안내 글까지 복사', 'cp', '', at(140, 66, 150))}<div class="chat" style="${at(308, 14, 158, 202)}" data-a="chat"><b>참여자 대화방</b><div class="bub hid" data-a="msg" style="${at(12, 40, 134)}">작성을 부탁드립니다.<br><u>http://…/f/#…</u></div><div class="inp" data-a="inp">메시지 입력</div></div>
+      <div class="phn hid" data-a="ph" style="${at(330, 18, 112, 194)}"><b>참여확인서</b><i></i><i></i><i></i><span class="btn p">쓰기 시작</span></div><div class="toast hid" data-a="t" style="left:132px;top:112px">복사했어요</div>`,
+      steps: [['내가 먼저 써 보기', '받는 분과 똑같은 화면이 열립니다. 한 번 써서 내 보면 안심입니다.', async c => { await c.click('me'); c.show('ph'); await c.wait(1500); c.hide('ph'); await c.wait(300); }],
+        ['안내 글까지 복사', '누르면 부탁하는 글과 링크가 함께 복사됩니다.', async c => { await c.click('cp'); c.show('t'); await c.wait(1100); c.hide('t'); }],
+        ['카톡·문자에 붙여 넣기', '대화방 글 쓰는 곳에서 Ctrl+V를 누르고 보냅니다.', async c => { await c.click('inp'); c.text('inp', '작성을 부탁드립니다…'); await c.wait(800); c.text('inp', '메시지 입력'); c.show('msg'); await c.wait(1300); }],
+        ['앞에 계시면 QR로', '폰 카메라로 QR을 비추면 바로 열립니다.', async c => { c.show('ph'); c.move('ph', -316, 0); await c.wait(900); c.move('ph', -190, 0); await c.wait(1500); }]] },
+    box: { w: 480, h: 230, html: `<b class="pgn" style="left:14px;top:10px" data-a="n">받은 문서 0건</b>${b('마감하기', 'end', 's', at(384, 6, 82))}${[['김하나', 36], ['이두리', 66], ['박세나', 96]].map(([t, y], i) => `<div class="rw wide hid" data-a="d${i}" style="top:${y}px"><s data-a="k${i}"></s><span>${t}</span><em>14일 남음</em></div>`).join('')}${b('PDF로 받기', 'pdf', 'p', at(14, 142, 104))}${b('엑셀로 받기', 'xl', '', at(126, 142, 104))}${b('지우기', 'del', 's', at(402, 144, 64))}${b('고쳐서 새로 만들기', 'fk', 's', at(250, 6, 126))}<div class="toast hid" data-a="fo" style="left:120px;top:76px;text-align:center">칸을 그대로 이어받아<br>새 링크를 만들어요</div>
+      <div class="fi pdf hid" data-a="f1" style="${at(250, 138, 70, 60)}">이두리<br>.pdf</div><div class="fi xls hid" data-a="f2" style="${at(326, 138, 70, 60)}">3명<br>.xlsx</div><span class="tx hid" data-a="dl" style="${at(236, 204, 180)}">PC의 「다운로드」 폴더</span>`,
+      steps: [['저절로 모여요', '제출하면 목록에 나타납니다. 새로고침하지 않아도 됩니다.', async c => { for (let i = 0; i < 3; i++) { c.show('d' + i); c.text('n', `받은 문서 ${i + 1}건`); await c.wait(600); } }],
+        ['몇 명만 고르기', '이름 앞 네모를 누르면 그 사람만, 안 누르면 모두 받습니다.', async c => { await c.click('k1'); c.on('k1', 'ck'); await c.wait(700); }],
+        ['PDF로 받기', '양식 모양 그대로 한 사람에 한 파일입니다. 다운로드 폴더에 들어갑니다.', async c => { await c.click('pdf'); c.show('f1', 'dl'); await c.wait(1400); }],
+        ['엑셀로 받기', '한 사람이 한 줄인 표로 받습니다.', async c => { c.off('k1', 'ck'); await c.click('xl'); c.show('f2'); await c.wait(1400); }],
+        ['끝났으면 꼭 마감', '마감하지 않으면 링크를 가진 분은 계속 낼 수 있습니다. 기간이 지났거나 잘못 보낸 양식도 꼭 마감하세요.', async c => { await c.click('end'); c.text('end', '다시 받기'); await c.wait(1500); }],
+        ['날짜만 바꿔 또 쓰기', '「고쳐서 새로 만들기」를 누르고 날짜를 고친 한글 파일을 넣습니다. 칸은 그대로 이어집니다.', async c => { c.hide('f1', 'f2', 'dl'); await c.click('fk'); c.show('fo'); await c.wait(1900); }]] },
+    poll: { w: 480, h: 230, html: `<div class="lay" data-a="tb">${['그렇지 않다', '보통이다', '그렇다'].map((t, i) => `<span class="tx c" style="${at(150 + i * 66, 10, 62)}">${t}</span>`).join('')}<span class="tx c" style="${at(352, 10, 44)}">평균</span>${['1) 설명이 쉬웠다', '2) 시간이 알맞았다'].map((t, r) => `<span class="tx" style="${at(14, 56 + r * 54, 130)}">${t}</span>${[0, 1, 2].map(i => `<div class="br" style="${at(150 + i * 66, 36 + r * 54, 62, 48)}"><i data-a="b${r}${i}"></i><b data-a="v${r}${i}">0</b></div>`).join('')}<b class="tx c" data-a="m${r}" style="${at(352, 52 + r * 54, 44)}">-</b>`).join('')}</div>${b('집계 표 복사', 'cp', '', at(14, 170, 112))}${b('점수 방향 바꾸기', 'rv', 's', at(140, 172, 120))}
+      <div class="pp hid" data-a="rep" style="${at(318, 20, 148, 196)}">${line(0, 10, 148, '<b>결과보고서</b>')}<div class="mt hid" data-a="mt">${'<i></i>'.repeat(12)}</div></div>`,
+      steps: [['응답이 들어오면 저절로 세요', '문항마다 몇 명이 무엇을 골랐는지 막대가 자랍니다.', async c => { for (const [a, m] of [[[[0, 1, 1], [1, 0, 1]], ['2.50', '2.00']], [[[0, 2, 3], [1, 2, 2]], ['2.60', '2.20']], [[[1, 2, 7], [1, 4, 5]], ['2.60', '2.40']]]) { a.forEach((r, i) => { r.forEach((v, j) => { c.text(`v${i}${j}`, v); c.css(`b${i}${j}`, 'height', v * 10 + '%'); }); c.text('m' + i, m[i]); }); await c.wait(900); } }],
+        ['점수 방향', '평균은 좋지 않은 쪽을 1점으로 봅니다. 반대면 눌러서 뒤집습니다.', async c => { await c.click('rv'); c.text('m0', '1.40'); c.text('m1', '1.60'); await c.wait(1200); await c.click('rv'); c.text('m0', '2.60'); c.text('m1', '2.40'); await c.wait(600); }],
+        ['보고서에 옮기기', '「집계 표 복사」를 누르고, 보고서에서 Ctrl+V를 누릅니다.', async c => { await c.click('cp'); c.show('rep'); await c.wait(700); c.show('mt'); await c.wait(1700); }]] },
+    fill: { w: 300, h: 300, html: `<div class="scr1" data-a="s1">${paper(60, 14, 180, 216, line(0, 10, 180, '<b>참여확인서</b>') + line(10, 46, 40, '성명') + line(10, 80, 60, '참여 여부') + line(10, 120, 40, '서명') + cell('g1', 'y', 62, 44, 104) + cell('g2', 'g', 72, 81, 14, 14) + cell('g3', 'r', 62, 112, 104, 40))}${b('쓰기 시작', 'st', 'p', at(40, 246, 220))}</div>
+      <div class="scr1 hid" data-a="s2"><b class="q">성명</b><span class="big" data-a="nm"></span>${b('다음', 'n1', 'p', at(156, 236, 124))}</div>
+      <div class="scr1 hid" data-a="s3"><b class="q">참여 여부</b><span class="opt" data-a="o1" style="top:64px">참여해요</span><span class="opt" data-a="o2" style="top:114px">다음에 할게요</span>${b('다음', 'n2', 'p', at(156, 236, 124))}</div>
+      <div class="scr1 hid" data-a="s4"><b class="q">서명</b><div class="pdd"><svg class="sg" data-a="sg" viewBox="0 0 220 110"><path pathLength="100" d="M20 70C40 10 60 20 50 70S84 40 104 34S100 96 136 56S170 30 204 66"/></svg></div>${b('다 썼어요', 'n3', 'p', at(156, 236, 124))}</div>
+      <div class="scr1 hid" data-a="s5"><div class="big2t">제출했어요.<br>고맙습니다</div></div>`, init: ['pp', 'g1', 'g2', 'g3'],
+      steps: [['「쓰기 시작」을 눌러요', '먼저 내용을 읽고, 맨 아래 단추를 누릅니다.', async c => { await c.click('st'); c.hide('s1'); c.show('s2'); await c.wait(400); }],
+        ['하나씩 크게 나와요', '쓰고 「다음」을 누릅니다. 잘못 썼으면 「이전」을 누르면 됩니다.', async c => { await c.type('nm', '홍길동'); await c.click('n1'); c.hide('s2'); c.show('s3'); await c.wait(400); }],
+        ['고르는 것은 눌러요', '고른 것에 ✓가 생깁니다.', async c => { await c.click('o1'); c.on('o1', 'on'); c.text('o1', '✓ 참여해요'); await c.wait(600); await c.click('n2'); c.hide('s3'); c.show('s4'); await c.wait(400); }],
+        ['서명은 손가락으로', '네모 안에 손가락으로 씁니다. 「다시 쓰기」로 지울 수 있습니다.', async c => { c.on('sg', 'go'); await c.wait(1900); await c.click('n3'); await c.wait(300); }],
+        ['「제출하기」를 꼭 눌러요', '「고맙습니다」가 보여야 전달된 것입니다.', async c => { c.hide('s4'); c.show('s1'); c.off('g1', 'v'); c.off('g3', 'v'); c.text('st', '제출하기'); await c.wait(600); await c.click('st'); c.hide('s1'); c.show('s5'); await c.wait(1800); }]] }
+  };
+  function box(name, title, more) { // 같은 화면이 다시 그려져도 이어서 움직이게 한 번 만든 것을 다시 쓴다
+    if (made.has(name)) return made.get(name);
+    const sc = S[name], st = $('div', { class: 'st', ariaHidden: 'true' }), fit = $('div', { class: 'fit' }, st), cap = $('b'), sub = $('p'), key = 'ys.demo.' + name; st.style.cssText = `width:${sc.w}px;height:${sc.h}px`;
+    const dots = $('ol', { class: 'ds' }, ...sc.steps.map((s, i) => $('li', {}, $('button', { type: 'button', textContent: `${i + 1}. ${s[0]}`, onclick: () => { paused = false; play(i); } }))));
+    const pp = $('button', { type: 'button', class: 'btn s', onclick: () => { if (run) { paused = true; halt(); } else { paused = false; play(now); } } }); let run = null, now = 0, paused = calm, k = 1, seen = false;
+    const d = $('details', { class: 'dm', open: localStorage.getItem(key) !== '0', ontoggle: () => { localStorage.setItem(key, d.open ? 1 : 0); d.open ? (size(), seen && !paused && play(now)) : halt(); } }, $('summary', {}, $('span', { class: 'hd', textContent: title }), $('i', { textContent: '가상 예시' })), $('div', { class: 'in2' }, fit, $('div', { class: 'ex' }, $('div', { class: 'cp', role: 'note' }, cap, sub), dots, $('div', { class: 'acts' }, pp, ...(more ? [more] : [])))));
+    const halt = () => { run = null; pp.textContent = '▶ 움직이는 예시 보기'; }, el = a => st.querySelector(`[data-a="${a}"]`);
+    const size = () => { const w = fit.clientWidth; if (!w) return; k = Math.min(1.25, w / sc.w); st.style.transform = `scale(${k})`; fit.style.height = sc.h * k + 'px'; };
+    const reset = () => { st.innerHTML = sc.html + '<svg class="cur" viewBox="0 0 24 24"><path d="M5 2l14 11-6.5.8L16 21l-3 1.2-3.300-7L5 19z"/></svg>'; (sc.init || []).forEach(a => el(a).classList.add('v')); (sc.gone || []).forEach(a => el(a).classList.add('hid')); };
+    function tools(me) {
+      const ok = () => { if (run !== me) throw STOP; }, wait = ms => new Promise((y, n) => setTimeout(() => run === me ? y() : n(STOP), me.fast ? 0 : ms)), cur = () => st.querySelector('.cur');
+      const go = async (a, dx = .5, dy = .6) => { ok(); const r = el(a).getBoundingClientRect(), o = st.getBoundingClientRect(), z = o.width / sc.w || 1, c = cur(); c.style.opacity = 1; c.style.transform = `translate(${(r.left - o.left + r.width * dx) / z}px,${(r.top - o.top + r.height * dy) / z}px)`; await wait(750); };
+      const c = { wait, show: (...a) => { ok(); a.forEach(x => { el(x).classList.remove('hid'); el(x).classList.add('v'); }); }, hide: (...a) => { ok(); a.forEach(x => { el(x).classList.add('hid'); el(x).classList.remove('v'); }); }, on: (a, n) => { ok(); el(a).classList.add(n); }, off: (a, n) => { ok(); el(a).classList.remove(n); }, text: (a, t) => { ok(); el(a).textContent = t; }, css: (a, p, v) => { ok(); el(a).style[p] = v; }, move: (a, x, y) => { ok(); el(a).style.transform = `translate(${x}px,${y}px)`; },
+        click: async a => { await go(a); cur().classList.add('dn'); el(a).classList.add('tapd'); await wait(220); cur().classList.remove('dn'); el(a).classList.remove('tapd'); await wait(160); },
+        type: async (a, t) => { for (const x of t) { ok(); el(a).textContent += x; await wait(130); } },
+        drag: async (a, b2) => { await go(a); cur().classList.add('dn'); const f = el(a).getBoundingClientRect(), t = el(b2).getBoundingClientRect(), z = st.getBoundingClientRect().width / sc.w || 1; el(a).style.transform = `translate(${(t.left + t.width / 2 - f.left - f.width / 2) / z}px,${(t.top + t.height / 2 - f.top - f.height / 2) / z}px)`; await go(b2, .5, .55); cur().classList.remove('dn'); await wait(250); },
+        grow: async a => { const e = el(a), w = e.style.width, h = e.style.height; await go(a, 0, 0); cur().classList.add('dn'); e.style.transition = 'none'; e.style.width = e.style.height = '2px'; e.classList.add('v'); e.offsetWidth; e.style.transition = 'width .75s,height .75s'; e.style.width = w; e.style.height = h; const r = e.getBoundingClientRect(), z = st.getBoundingClientRect().width / sc.w || 1, o = st.getBoundingClientRect(); cur().style.transform = `translate(${(r.left - o.left) / z + parseFloat(w)}px,${(r.top - o.top) / z + parseFloat(h)}px)`; await wait(850); cur().classList.remove('dn'); } };
+      return c;
+    }
+    async function play(from = 0) { // 고른 단계의 앞 장면까지는 순식간에 만들고 거기서부터 보여 준다
+      const me = run = { fast: true }; pp.textContent = '❚❚ 멈추기'; const c = tools(me); st.classList.add('jump'); reset();
+      try { for (let i = 0; i < from; i++) await sc.steps[i][2](c); me.fast = false; st.offsetWidth; st.classList.remove('jump');
+        for (let i = from; ; i++) { if (i >= sc.steps.length) { await c.wait(900); return play(0); } mark(i); await c.wait(500); await sc.steps[i][2](c); await c.wait(700); } } catch (e) { if (e !== STOP) console.warn('예시', name, e); }
+    }
+    const mark = i => { now = i; cap.textContent = sc.steps[i][0]; sub.textContent = sc.steps[i][1]; [...dots.children].forEach((l, j) => l.classList.toggle('on', j === i)); };
+    reset(); mark(0); halt(); new ResizeObserver(size).observe(fit);
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { size(); if (d.open && !paused && !run) play(now); } else if (run) halt(); }, { threshold: .25 }).observe(fit);
+    made.set(name, d); d.demo = { play, steps: sc.steps.length, halt: () => { paused = true; halt(); } }; return d;
+  }
+  return { box, names: Object.keys(S) };
+})();

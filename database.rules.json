@@ -1,0 +1,96 @@
+{
+ "rules": {
+  ".read": false,
+  ".write": false,
+  "m": {
+   "$id": {
+    ".read": "$id.matches(/^[A-Za-z0-9_-]{22}$/)",
+    ".write": "$id.matches(/^[A-Za-z0-9_-]{22}$/) && (newData.exists() ? (data.exists() ? (newData.parent().parent().child('c').child($id).child('n').val() === now) : (newData.parent().parent().child('a').child($id).exists() && !root.child('a').child($id).exists())) : ((newData.parent().parent().child('c').child($id).child('n').val() === now) || (!root.child('m').child($id).exists() || root.child('m').child($id).child('end').val() + (root.child('m').child($id).child('days').val() + 1) * 86400000 < now)))",
+    ".validate": "newData.hasChildren(['open','end','days'])",
+    "open": {
+     ".validate": "newData.isBoolean()"
+    },
+    "end": {
+     ".validate": "newData.isNumber() && (newData.val() === data.val() || (newData.val() > now && newData.val() < now + 8208000000))"
+    },
+    "days": {
+     ".validate": "(newData.val() === 3 || newData.val() === 7 || newData.val() === 14) && (!data.exists() || data.val() === newData.val())"
+    },
+    "due": {
+     ".validate": "newData.val() === true"
+    },
+    "$other": {
+     ".validate": false
+    }
+   }
+  },
+  "d": {
+   "$id": {
+    ".read": "$id.matches(/^[A-Za-z0-9_-]{22}$/) && (root.child('m').child($id).child('open').val() === true && root.child('m').child($id).child('end').val() > now)",
+    ".write": "newData.exists() ? (!data.exists() && !root.child('m').child($id).exists() && newData.parent().parent().child('m').child($id).exists()) : ((newData.parent().parent().child('c').child($id).child('n').val() === now) || (!root.child('m').child($id).exists() || root.child('m').child($id).child('end').val() + (root.child('m').child($id).child('days').val() + 1) * 86400000 < now))",
+    ".validate": "newData.isString() && newData.val().length < 4000000"
+   }
+  },
+  "a": {
+   "$id": {
+    ".write": "newData.exists() ? (!data.exists() && !root.child('m').child($id).exists() && newData.parent().parent().child('m').child($id).exists()) : ((newData.parent().parent().child('c').child($id).child('n').val() === now) || (!root.child('m').child($id).exists() || root.child('m').child($id).child('end').val() + (root.child('m').child($id).child('days').val() + 1) * 86400000 < now))",
+    ".validate": "newData.isNumber() && newData.val() > 4503599627370495"
+   }
+  },
+  "c": {
+   "$id": {
+    ".write": "newData.exists() ? newData.child('s').val() === root.child('a').child($id).val() : !newData.parent().parent().child('m').child($id).exists()",
+    ".validate": "newData.hasChildren(['s','n'])",
+    "s": {
+     ".validate": "newData.isNumber()"
+    },
+    "n": {
+     ".validate": "newData.val() === now"
+    },
+    "$other": {
+     ".validate": false
+    }
+   }
+  },
+  "n": {
+   "$id": {
+    ".read": "$id.matches(/^[A-Za-z0-9_-]{22}$/)",
+    ".write": "newData.exists() ? ((newData.parent().parent().child('c').child($id).child('n').val() === now) || ((root.child('m').child($id).child('open').val() === true && root.child('m').child($id).child('end').val() > now) && newData.val() === (data.exists() ? data.val() : 0) + 1 && newData.val() <= 200)) : ((newData.parent().parent().child('c').child($id).child('n').val() === now) || (!root.child('m').child($id).exists() || root.child('m').child($id).child('end').val() + (root.child('m').child($id).child('days').val() + 1) * 86400000 < now))",
+    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200"
+   }
+  },
+  "s": {
+   "$id": {
+    ".indexOn": [
+     "t"
+    ],
+    ".read": "root.child('a').child($id).exists() && query.orderByChild === 't' && query.endAt === root.child('a').child($id).val()",
+    ".write": "!newData.exists() && ((newData.parent().parent().child('c').child($id).child('n').val() === now) || (!root.child('m').child($id).exists() || root.child('m').child($id).child('end').val() + (root.child('m').child($id).child('days').val() + 1) * 86400000 < now))",
+    "$sid": {
+     ".write": "newData.exists() ? ($sid.matches(/^[A-Za-z0-9_-]{32}$/) && (root.child('m').child($id).child('open').val() === true && root.child('m').child($id).child('end').val() > now) && (data.exists() || newData.parent().parent().parent().child('n').child($id).val() === (root.child('n').child($id).exists() ? root.child('n').child($id).val() : 0) + 1) && newData.parent().parent().parent().child('z').child('' + ((now - now % 86400000) / 86400000 + root.child('m').child($id).child('days').val())).child($id).child($sid).val() === true) : ((newData.parent().parent().parent().child('c').child($id).child('n').val() === now) || data.child('t').val() + root.child('m').child($id).child('days').val() * 86400000 < now)",
+     ".validate": "newData.hasChildren(['t','d'])",
+     "t": {
+      ".validate": "newData.val() === now"
+     },
+     "d": {
+      ".validate": "newData.isString() && newData.val().length < 300000"
+     },
+     "$other": {
+      ".validate": false
+     }
+    }
+   }
+  },
+  "z": {
+   ".read": "query.orderByKey && query.endAt === '' + ((now - now % 86400000) / 86400000 - 1)",
+   "$d": {
+    "$id": {
+     "$k": {
+      ".write": "newData.exists() ? (!data.exists() && $d.matches(/^[0-9]{5}$/) && ($k === '_' ? newData.parent().parent().parent().parent().child('m').child($id).exists() && (root.child('m').child($id).exists() ? newData.parent().parent().parent().parent().child('c').child($id).child('n').val() === now : true) : newData.parent().parent().parent().parent().child('s').child($id).child($k).child('t').val() === now)) : $d < '' + ((now - now % 86400000) / 86400000)",
+      ".validate": "newData.val() === true"
+     }
+    }
+   }
+  }
+ }
+}
